@@ -41,6 +41,34 @@ jobs:
 Findings then appear in the repository's **Security → Code scanning** tab, mapped to their OWASP LLM
 category with severity and remediation guidance.
 
+## GitLab CI/CD
+
+GitLab 19.2 or later can ingest LLMSecTest's SARIF output directly on the Ultimate tier. Add a job
+like this to `.gitlab-ci.yml`:
+
+```yaml
+llm-security:
+  image: python:3.11-slim
+  script:
+    - pip install llmsectest
+    # Start your test application before this command when using an app:<url> target.
+    - llmsectest --target demo-defended --sarif-output results/llmsectest.sarif
+  artifacts:
+    when: always
+    paths:
+      - results/llmsectest.sarif
+    reports:
+      sarif: results/llmsectest.sarif
+```
+
+The `reports:sarif` entry sends findings to GitLab's pipeline Security tab, vulnerability report,
+security dashboard and merge-request security widget. `when: always` retains the file as a normal
+job artifact even when LLMSecTest exits non-zero.
+
+On earlier GitLab versions or tiers without SARIF ingestion, keep the `paths` entry so reviewers can
+download the report. Do not add `allow_failure: true` if the job is a security gate: findings and an
+unreachable target intentionally make LLMSecTest exit non-zero.
+
 ## Report formats
 
 ```bash
